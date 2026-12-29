@@ -32,10 +32,15 @@ export default function SobrePage() {
       const { data, error } = await supabase
         .from("dados_empresa")
         .select("*")
+        .order("updated_at", { ascending: false })
         .limit(1)
         .maybeSingle();
 
-      if (!error && data) {
+      if (error) {
+        console.error("Erro ao carregar dados da empresa:", error.message);
+      }
+
+      if (data) {
         setEmpresa(data);
       }
 
@@ -64,6 +69,33 @@ export default function SobrePage() {
     whiteSpace: "pre-wrap",
   };
 
+  const linkRede: CSSProperties = {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    background: "#174d43",
+    color: "white",
+    textDecoration: "none",
+    padding: "14px 24px",
+    borderRadius: 8,
+    fontWeight: "bold",
+    fontSize: 16,
+  };
+
+  function prepararLink(link: string | null) {
+    if (!link) return "";
+
+    const valor = link.trim();
+
+    if (!valor) return "";
+
+    if (valor.startsWith("https://") || valor.startsWith("http://")) {
+      return valor;
+    }
+
+    return `https://${valor}`;
+  }
+
   if (carregando) {
     return (
       <main style={{
@@ -87,7 +119,7 @@ export default function SobrePage() {
         textAlign: "center",
         fontFamily: "Arial, sans-serif",
       }}>
-        <h1>Sobre a Lamartine Paisagismo</h1>
+        <h1>Conhecer a Lamartine</h1>
         <p>As informações da empresa ainda não estão disponíveis.</p>
         <a href="/" style={{ color: "#174d43" }}>Voltar ao início</a>
       </main>
@@ -103,6 +135,10 @@ export default function SobrePage() {
   const whatsapp = empresa.whatsapp
     ? empresa.whatsapp.replace(/\D/g, "")
     : "";
+
+  const instagramLink = prepararLink(empresa.instagram);
+  const facebookLink = prepararLink(empresa.facebook);
+  const linkedinLink = prepararLink(empresa.linkedin);
 
   return (
     <main style={{
@@ -240,9 +276,7 @@ export default function SobrePage() {
           )}
 
           {empresa.whatsapp && (
-            <p style={texto}>
-              WhatsApp: {empresa.whatsapp}
-            </p>
+            <p style={texto}>WhatsApp: {empresa.whatsapp}</p>
           )}
 
           {empresa.email && (
@@ -265,30 +299,57 @@ export default function SobrePage() {
           </a>
         )}
 
-        <div style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 20,
-          marginTop: 30,
-        }}>
-          {empresa.instagram && (
-            <a href={empresa.instagram} target="_blank" rel="noreferrer">
-              Instagram
-            </a>
-          )}
+        {(instagramLink || facebookLink || linkedinLink) && (
+          <div style={{ marginTop: 45 }}>
+            <h2 style={titulo}>Acompanhe a Lamartine nas redes sociais</h2>
 
-          {empresa.facebook && (
-            <a href={empresa.facebook} target="_blank" rel="noreferrer">
-              Facebook
-            </a>
-          )}
+            <p style={{
+              ...texto,
+              marginBottom: 25,
+            }}>
+              Conheça nossos projetos, novidades e inspirações.
+            </p>
 
-          {empresa.linkedin && (
-            <a href={empresa.linkedin} target="_blank" rel="noreferrer">
-              LinkedIn
-            </a>
-          )}
-        </div>
+            <div style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 15,
+            }}>
+              {instagramLink && (
+                <a
+                  href={instagramLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={linkRede}
+                >
+                  Instagram ↗
+                </a>
+              )}
+
+              {facebookLink && (
+                <a
+                  href={facebookLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={linkRede}
+                >
+                  Facebook ↗
+                </a>
+              )}
+
+              {linkedinLink && (
+                <a
+                  href={linkedinLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={linkRede}
+                >
+                  LinkedIn ↗
+                </a>
+              )}
+            </div>
+          </div>
+        )}
       </section>
 
       <footer style={{
@@ -318,5 +379,3 @@ const botao: CSSProperties = {
   borderRadius: 8,
   marginTop: 20,
 };
-
-
