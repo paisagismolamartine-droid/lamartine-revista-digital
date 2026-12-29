@@ -131,7 +131,7 @@ export default function Home() {
 
           <nav className="navigation">
             <a href="/">Início</a>
-            <a href="#empresa">A Empresa</a>
+            <a href="/sobre">Conhecer a Lamartine</a>
             <a href="#projetos">Projetos</a>
             <a href="#servicos">Serviços</a>
             <a href="#reportagens">Reportagens</a>
@@ -194,7 +194,7 @@ export default function Home() {
             à arquitetura da paisagem, aos projetos, à vegetação
             e à integração entre ambientes construídos e natureza.
           </p>
-          <a href="#contato" className="text-link">
+          <a href="/sobre" className="text-link">
             CONHEÇA A LAMARTINE ↗
           </a>
         </div>
@@ -444,10 +444,10 @@ export default function Home() {
             da identidade de cada espaço.
           </h2>
           <p>
-            Conheça a empresa, sua atuação e seus serviços.
+            Conheça a empresa, sua história, sua atuação e seus serviços.
           </p>
-          <a href="#contato" className="hero-button">
-            ENTRE EM CONTATO ↗
+          <a href="/sobre" className="hero-button">
+            CONHECER A LAMARTINE ↗
           </a>
         </div>
       </section>
@@ -467,7 +467,8 @@ export default function Home() {
 
           <div className="footer-links">
             <span className="eyebrow">NAVEGAÇÃO</span>
-            <a href="#empresa">A Empresa</a>
+            <a href="/">Início</a>
+            <a href="/sobre">Conhecer a Lamartine</a>
             <a href="#projetos">Projetos</a>
             <a href="#servicos">Serviços</a>
             <a href="#reportagens">Reportagens</a>
