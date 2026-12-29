@@ -37,6 +37,7 @@ export default function AdminPage() {
   const [enviandoImagem, setEnviandoImagem] = useState(false);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [message, setMessage] = useState("");
+  const [tela, setTela] = useState<"menu" | "reportagens">("menu");
 
   async function carregarReportagens() {
     const { data, error } = await supabase
@@ -86,6 +87,7 @@ export default function AdminPage() {
       setError("E-mail ou senha incorretos.");
     } else {
       setUser(data.user);
+      setTela("menu");
     }
 
     setLoading(false);
@@ -94,6 +96,7 @@ export default function AdminPage() {
   async function sair() {
     await supabase.auth.signOut();
     setUser(null);
+    setTela("menu");
   }
 
   async function enviarImagem() {
@@ -118,11 +121,10 @@ export default function AdminPage() {
 
     const extensao = arquivo.name.split(".").pop() || "jpg";
     const nomeArquivo = `${crypto.randomUUID()}.${extensao}`;
-    const caminho = nomeArquivo;
 
     const { error: uploadError } = await supabase.storage
       .from("reportagens")
-      .upload(caminho, arquivo);
+      .upload(nomeArquivo, arquivo);
 
     if (uploadError) {
       setError("Erro ao enviar imagem: " + uploadError.message);
@@ -132,7 +134,7 @@ export default function AdminPage() {
 
     const { data } = supabase.storage
       .from("reportagens")
-      .getPublicUrl(caminho);
+      .getPublicUrl(nomeArquivo);
 
     setForm((atual) => ({
       ...atual,
@@ -244,6 +246,22 @@ export default function AdminPage() {
     border: 0,
     borderRadius: 8,
     cursor: "pointer",
+    fontSize: 15,
+  };
+
+  const menuCard = {
+    display: "flex",
+    flexDirection: "column" as const,
+    gap: 10,
+    padding: 25,
+    background: "white",
+    border: "1px solid #e0e8e2",
+    borderRadius: 14,
+    textDecoration: "none",
+    color: "#174d43",
+    minHeight: 145,
+    justifyContent: "center",
+    boxShadow: "0 3px 12px rgba(23,77,67,0.05)",
   };
 
   if (loading) {
@@ -304,210 +322,345 @@ export default function AdminPage() {
     <main style={{
       minHeight: "100vh",
       background: "#f4f7f5",
-      padding: 30,
+      padding: 25,
       fontFamily: "Arial, sans-serif",
       color: "#263b33",
     }}>
-      <header style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        flexWrap: "wrap",
-        gap: 15,
-      }}>
-        <div>
-          <h1 style={{ color: "#174d43" }}>Lamartine Paisagismo</h1>
-          <p>Painel Administrativo</p>
-        </div>
-        <button onClick={sair} style={buttonStyle}>Sair</button>
-      </header>
-
-      <section style={{
-        background: "white",
-        padding: 25,
-        borderRadius: 14,
-        marginTop: 25,
-      }}>
-        <h2 style={{ color: "#174d43" }}>
-          {editando ? "Editar reportagem" : "Nova reportagem"}
-        </h2>
-
-        <form onSubmit={salvarReportagem}>
-          <label>Título da reportagem</label>
-          <input
-            style={inputStyle}
-            value={form.titulo}
-            onChange={e => setForm({ ...form, titulo: e.target.value })}
-            required
-            placeholder="Digite o título"
-          />
-
-          <label>Resumo</label>
-          <textarea
-            style={inputStyle}
-            value={form.resumo}
-            onChange={e => setForm({ ...form, resumo: e.target.value })}
-            rows={3}
-            placeholder="Resumo da reportagem"
-          />
-
-          <label>Conteúdo completo</label>
-          <textarea
-            style={inputStyle}
-            value={form.conteudo}
-            onChange={e => setForm({ ...form, conteudo: e.target.value })}
-            rows={10}
-            placeholder="Escreva a reportagem..."
-          />
-
-          <label>Imagem da reportagem</label>
-          <input
-            style={inputStyle}
-            type="file"
-            accept="image/*"
-            onChange={e => setArquivo(e.target.files?.[0] || null)}
-          />
-
-          <button
-            type="button"
-            onClick={enviarImagem}
-            disabled={enviandoImagem || !arquivo}
-            style={{
-              ...buttonStyle,
-              opacity: enviandoImagem || !arquivo ? 0.6 : 1,
-              marginBottom: 18,
-            }}
-          >
-            {enviandoImagem ? "Enviando imagem..." : "Enviar imagem"}
-          </button>
-
-          {form.imagem_url && (
-            <div style={{ marginBottom: 20 }}>
-              <p>Imagem selecionada:</p>
-              <img
-                src={form.imagem_url}
-                alt="Imagem da reportagem"
-                style={{
-                  width: "100%",
-                  maxWidth: 450,
-                  borderRadius: 10,
-                }}
-              />
-            </div>
-          )}
-
-          <label>Categoria</label>
-          <select
-            style={inputStyle}
-            value={form.categoria}
-            onChange={e => setForm({ ...form, categoria: e.target.value })}
-          >
-            <option>Paisagismo</option>
-            <option>Jardinagem</option>
-            <option>Projetos</option>
-            <option>Plantas e Espécies</option>
-            <option>Arquitetura e Paisagismo</option>
-            <option>Mercado e Tendências</option>
-          </select>
-
-          <label>Status</label>
-          <select
-            style={inputStyle}
-            value={form.status}
-            onChange={e => setForm({ ...form, status: e.target.value })}
-          >
-            <option value="rascunho">Rascunho</option>
-            <option value="publicado">Publicado</option>
-          </select>
-
-          {error && <p style={{ color: "red" }}>{error}</p>}
-          {message && <p style={{ color: "green" }}>{message}</p>}
-
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <button type="submit" disabled={saving} style={buttonStyle}>
-              {saving ? "Salvando..." : editando ? "Salvar alterações" : "Salvar reportagem"}
-            </button>
-
-            {editando && (
-              <button
-                type="button"
-                onClick={novaReportagem}
-                style={{ ...buttonStyle, background: "#69766f" }}
-              >
-                Cancelar edição
-              </button>
-            )}
-          </div>
-        </form>
-      </section>
-
-      <section style={{
-        background: "white",
-        padding: 25,
-        borderRadius: 14,
-        marginTop: 25,
-      }}>
-        <div style={{
+      <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+        <header style={{
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
           flexWrap: "wrap",
-          gap: 10,
+          gap: 15,
+          marginBottom: 30,
         }}>
-          <h2 style={{ color: "#174d43" }}>Reportagens cadastradas</h2>
-          <button onClick={novaReportagem} style={buttonStyle}>
-            + Nova reportagem
-          </button>
-        </div>
+          <div>
+            <h1 style={{ color: "#174d43", marginBottom: 5 }}>
+              LAMARTINE PAISAGISMO
+            </h1>
+            <p style={{ margin: 0 }}>Painel Administrativo</p>
+          </div>
 
-        {reportagens.length === 0 && (
-          <p>Nenhuma reportagem cadastrada ainda.</p>
-        )}
-
-        {reportagens.map(item => (
-          <article key={item.id} style={{
-            padding: 18,
-            borderBottom: "1px solid #e5ebe7",
-            marginTop: 8,
+          <button onClick={sair} style={{
+            ...buttonStyle,
+            background: "#69766f",
           }}>
-            <h3 style={{ color: "#174d43" }}>{item.titulo}</h3>
+            Sair
+          </button>
+        </header>
 
-            {item.imagem_url && (
-              <img
-                src={item.imagem_url}
-                alt={item.titulo}
-                style={{ width: 150, borderRadius: 8 }}
+        {tela === "menu" ? (
+          <section>
+            <div style={{
+              background: "#174d43",
+              color: "white",
+              padding: 30,
+              borderRadius: 16,
+              marginBottom: 25,
+            }}>
+              <p style={{ margin: "0 0 8px", opacity: 0.8 }}>
+                ÁREA DE GESTÃO
+              </p>
+              <h2 style={{ margin: "0 0 10px", fontSize: 28 }}>
+                Bem-vindo ao painel!
+              </h2>
+              <p style={{ margin: 0 }}>
+                Escolha abaixo o que deseja administrar no site.
+              </p>
+            </div>
+
+            <div style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: 18,
+            }}>
+              <button
+                onClick={() => {
+                  setTela("reportagens");
+                  novaReportagem();
+                }}
+                style={{ ...menuCard, textAlign: "left", cursor: "pointer" }}
+              >
+                <span style={{ fontSize: 32 }}>📰</span>
+                <strong style={{ fontSize: 19 }}>Reportagens</strong>
+                <span style={{ color: "#68776f", fontSize: 14 }}>
+                  Criar, editar, publicar e excluir reportagens.
+                </span>
+                <strong>ACESSAR ↗</strong>
+              </button>
+
+              <a href="/admin/projetos" style={menuCard}>
+                <span style={{ fontSize: 32 }}>🌿</span>
+                <strong style={{ fontSize: 19 }}>Projetos</strong>
+                <span style={{ color: "#68776f", fontSize: 14 }}>
+                  Cadastrar e administrar projetos do portfólio.
+                </span>
+                <strong>ACESSAR ↗</strong>
+              </a>
+
+              <a href="/admin/servicos" style={menuCard}>
+                <span style={{ fontSize: 32 }}>🏡</span>
+                <strong style={{ fontSize: 19 }}>Serviços</strong>
+                <span style={{ color: "#68776f", fontSize: 14 }}>
+                  Gerenciar serviços oferecidos pela empresa.
+                </span>
+                <strong>ACESSAR ↗</strong>
+              </a>
+
+              <a href="/admin/fotos" style={menuCard}>
+                <span style={{ fontSize: 32 }}>🖼️</span>
+                <strong style={{ fontSize: 19 }}>Fotos da página inicial</strong>
+                <span style={{ color: "#68776f", fontSize: 14 }}>
+                  Trocar as imagens de abertura e editorial.
+                </span>
+                <strong>ACESSAR ↗</strong>
+              </a>
+            </div>
+
+            <div style={{
+              marginTop: 25,
+              padding: 22,
+              background: "white",
+              borderRadius: 14,
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 15,
+            }}>
+              <div>
+                <strong style={{ color: "#174d43" }}>Site público</strong>
+                <p style={{ margin: "5px 0 0", color: "#68776f" }}>
+                  Visualize a revista digital como os visitantes.
+                </p>
+              </div>
+              <a
+                href="/"
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  ...buttonStyle,
+                  textDecoration: "none",
+                  display: "inline-block",
+                }}
+              >
+                Ver site ↗
+              </a>
+            </div>
+          </section>
+        ) : (
+          <section style={{
+            background: "white",
+            padding: 25,
+            borderRadius: 14,
+          }}>
+            <button
+              onClick={() => {
+                setTela("menu");
+                setError("");
+                setMessage("");
+              }}
+              style={{
+                ...buttonStyle,
+                background: "#69766f",
+                marginBottom: 20,
+              }}
+            >
+              ← Voltar ao menu principal
+            </button>
+
+            <h2 style={{ color: "#174d43" }}>
+              {editando ? "Editar reportagem" : "Nova reportagem"}
+            </h2>
+
+            <form onSubmit={salvarReportagem}>
+              <label>Título da reportagem</label>
+              <input
+                style={inputStyle}
+                value={form.titulo}
+                onChange={e => setForm({ ...form, titulo: e.target.value })}
+                required
+                placeholder="Digite o título"
               />
-            )}
 
-            <p>{item.resumo}</p>
-            <small>{item.categoria} · {item.status}</small>
+              <label>Resumo</label>
+              <textarea
+                style={inputStyle}
+                value={form.resumo}
+                onChange={e => setForm({ ...form, resumo: e.target.value })}
+                rows={3}
+                placeholder="Resumo da reportagem"
+              />
+
+              <label>Conteúdo completo</label>
+              <textarea
+                style={inputStyle}
+                value={form.conteudo}
+                onChange={e => setForm({ ...form, conteudo: e.target.value })}
+                rows={10}
+                placeholder="Escreva a reportagem..."
+              />
+
+              <label>Imagem da reportagem</label>
+              <input
+                style={inputStyle}
+                type="file"
+                accept="image/*"
+                onChange={e => setArquivo(e.target.files?.[0] || null)}
+              />
+
+              <button
+                type="button"
+                onClick={enviarImagem}
+                disabled={enviandoImagem || !arquivo}
+                style={{
+                  ...buttonStyle,
+                  opacity: enviandoImagem || !arquivo ? 0.6 : 1,
+                  marginBottom: 18,
+                }}
+              >
+                {enviandoImagem ? "Enviando imagem..." : "Enviar imagem"}
+              </button>
+
+              {form.imagem_url && (
+                <div style={{ marginBottom: 20 }}>
+                  <p>Imagem selecionada:</p>
+                  <img
+                    src={form.imagem_url}
+                    alt="Imagem da reportagem"
+                    style={{
+                      width: "100%",
+                      maxWidth: 450,
+                      borderRadius: 10,
+                    }}
+                  />
+                </div>
+              )}
+
+              <label>Categoria</label>
+              <select
+                style={inputStyle}
+                value={form.categoria}
+                onChange={e => setForm({ ...form, categoria: e.target.value })}
+              >
+                <option>Paisagismo</option>
+                <option>Jardinagem</option>
+                <option>Projetos</option>
+                <option>Plantas e Espécies</option>
+                <option>Arquitetura e Paisagismo</option>
+                <option>Mercado e Tendências</option>
+              </select>
+
+              <label>Status</label>
+              <select
+                style={inputStyle}
+                value={form.status}
+                onChange={e => setForm({ ...form, status: e.target.value })}
+              >
+                <option value="rascunho">Rascunho</option>
+                <option value="publicado">Publicado</option>
+              </select>
+
+              {error && <p style={{ color: "red" }}>{error}</p>}
+              {message && <p style={{ color: "green" }}>{message}</p>}
+
+              <div style={{
+                display: "flex",
+                gap: 10,
+                flexWrap: "wrap",
+              }}>
+                <button type="submit" disabled={saving} style={buttonStyle}>
+                  {saving
+                    ? "Salvando..."
+                    : editando
+                      ? "Salvar alterações"
+                      : "Salvar reportagem"}
+                </button>
+
+                {editando && (
+                  <button
+                    type="button"
+                    onClick={novaReportagem}
+                    style={{ ...buttonStyle, background: "#69766f" }}
+                  >
+                    Cancelar edição
+                  </button>
+                )}
+              </div>
+            </form>
+
+            <hr style={{
+              border: 0,
+              borderTop: "1px solid #e5ebe7",
+              margin: "30px 0",
+            }} />
 
             <div style={{
               display: "flex",
-              gap: 10,
+              justifyContent: "space-between",
+              alignItems: "center",
               flexWrap: "wrap",
-              marginTop: 14,
+              gap: 10,
             }}>
-              <button
-                type="button"
-                onClick={() => abrirEdicao(item)}
-                style={buttonStyle}
-              >
-                Abrir e editar
-              </button>
-
-              <button
-                type="button"
-                onClick={() => excluirReportagem(item.id)}
-                style={{ ...buttonStyle, background: "#a33b35" }}
-              >
-                Excluir
+              <h2 style={{ color: "#174d43" }}>
+                Reportagens cadastradas
+              </h2>
+              <button onClick={novaReportagem} style={buttonStyle}>
+                + Nova reportagem
               </button>
             </div>
-          </article>
-        ))}
-      </section>
+
+            {reportagens.length === 0 && (
+              <p>Nenhuma reportagem cadastrada ainda.</p>
+            )}
+
+            {reportagens.map(item => (
+              <article key={item.id} style={{
+                padding: 18,
+                borderBottom: "1px solid #e5ebe7",
+                marginTop: 8,
+              }}>
+                <h3 style={{ color: "#174d43" }}>{item.titulo}</h3>
+
+                {item.imagem_url && (
+                  <img
+                    src={item.imagem_url}
+                    alt={item.titulo}
+                    style={{ width: 150, borderRadius: 8 }}
+                  />
+                )}
+
+                <p>{item.resumo}</p>
+                <small>{item.categoria} · {item.status}</small>
+
+                <div style={{
+                  display: "flex",
+                  gap: 10,
+                  flexWrap: "wrap",
+                  marginTop: 14,
+                }}>
+                  <button
+                    type="button"
+                    onClick={() => abrirEdicao(item)}
+                    style={buttonStyle}
+                  >
+                    Abrir e editar
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => excluirReportagem(item.id)}
+                    style={{ ...buttonStyle, background: "#a33b35" }}
+                  >
+                    Excluir
+                  </button>
+                </div>
+              </article>
+            ))}
+          </section>
+        )}
+      </div>
     </main>
   );
 }
