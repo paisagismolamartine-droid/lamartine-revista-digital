@@ -1,0 +1,70 @@
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap');
+
+:root {
+  --green: #244c3b;
+  --green-dark: #17372d;
+  --petrol: #174c50;
+  --turquoise: #65a9a2;
+  --cream: #f7f6f0;
+  --white: #ffffff;
+  --gray: #777d78;
+  --border: #e5e7df;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--cream);
+  color: #24342d;
+  font-family: 'DM Sans', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+.container {
+  width: min(1240px, 90%);
+  margin: auto;
+}
+
+.editorial-title {
+  font-family: 'Playfair Display', serif;
+  font-weight: 500;
+  line-height: 1.12;
+}
+
+.eyebrow {
+  color: var(--turquoise);
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+@media (max-width: 700px) {
+  .container {
+    width: 92%;
+  }
+}
