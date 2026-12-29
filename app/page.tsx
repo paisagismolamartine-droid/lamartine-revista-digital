@@ -147,7 +147,17 @@ export default function Home() {
               <p>Carregando projetos...</p>
             ) : projetos.length > 0 ? (
               projetos.map((project, index) => (
-                <article className="project-card" key={project.id}>
+                <a
+                  href={`/projetos/${project.id}`}
+                  className="project-card"
+                  key={project.id}
+                  style={{
+                    display: "block",
+                    textDecoration: "none",
+                    color: "inherit",
+                    cursor: "pointer",
+                  }}
+                >
                   <div className="project-image">
                     {project.imagem_url ? (
                       <img
@@ -170,6 +180,7 @@ export default function Home() {
                         Projeto Lamartine
                       </div>
                     )}
+
                     <span className="project-index">
                       {String(index + 1).padStart(2, "0")}
                     </span>
@@ -188,7 +199,7 @@ export default function Home() {
                   {project.descricao && (
                     <p>{project.descricao}</p>
                   )}
-                </article>
+                </a>
               ))
             ) : (
               <p>
