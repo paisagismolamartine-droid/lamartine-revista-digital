@@ -10,6 +10,7 @@ type Projeto = {
   descricao: string | null;
   localizacao: string | null;
   imagem_url: string | null;
+  galeria: string[] | null;
   status: string | null;
   created_at: string;
 };
@@ -29,7 +30,10 @@ export default function ProjetosAdmin() {
   const [form, setForm] = useState(vazio);
   const [editando, setEditando] = useState<string | null>(null);
   const [arquivo, setArquivo] = useState<File | null>(null);
+  const [arquivosGaleria, setArquivosGaleria] = useState<File[]>([]);
+  const [galeria, setGaleria] = useState<string[]>([]);
   const [enviando, setEnviando] = useState(false);
+  const [enviandoGaleria, setEnviandoGaleria] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -57,7 +61,7 @@ export default function ProjetosAdmin() {
   async function carregarProjetos() {
     const { data, error } = await supabase
       .from("projetos")
-      .select("id, titulo, descricao, localizacao, imagem_url, status, created_at")
+      .select("id, titulo, descricao, localizacao, imagem_url, galeria, status, created_at")
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -111,12 +115,66 @@ export default function ProjetosAdmin() {
     }));
 
     setArquivo(null);
-    setMessage("Imagem enviada com sucesso!");
+    setMessage("Foto principal enviada com sucesso!");
     setEnviando(false);
+  }
+
+  async function enviarGaleria() {
+    if (arquivosGaleria.length === 0) {
+      setError("Selecione as fotos da galeria.");
+      return;
+    }
+
+    if (arquivosGaleria.some(file => !file.type.startsWith("image/"))) {
+      setError("Todos os arquivos devem ser imagens.");
+      return;
+    }
+
+    if (arquivosGaleria.some(file => file.size > 5 * 1024 * 1024)) {
+      setError("Cada imagem deve ter no máximo 5 MB.");
+      return;
+    }
+
+    setEnviandoGaleria(true);
+    setError("");
+    setMessage("");
+
+    const novasImagens: string[] = [];
+
+    for (const arquivo of arquivosGaleria) {
+      const extensao = arquivo.name.split(".").pop() || "jpg";
+      const caminho = `projetos/galeria/${crypto.randomUUID()}.${extensao}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("reportagens")
+        .upload(caminho, arquivo);
+
+      if (uploadError) {
+        setError("Erro ao enviar foto: " + uploadError.message);
+        setEnviandoGaleria(false);
+        return;
+      }
+
+      const { data } = supabase.storage
+        .from("reportagens")
+        .getPublicUrl(caminho);
+
+      novasImagens.push(data.publicUrl);
+    }
+
+    setGaleria(atual => [...atual, ...novasImagens]);
+    setArquivosGaleria([]);
+    setMessage("Fotos da galeria enviadas com sucesso!");
+    setEnviandoGaleria(false);
+  }
+
+  function removerFotoGaleria(index: number) {
+    setGaleria(atual => atual.filter((_, i) => i !== index));
   }
 
   function abrirEdicao(projeto: Projeto) {
     setEditando(projeto.id);
+
     setForm({
       titulo: projeto.titulo || "",
       descricao: projeto.descricao || "",
@@ -124,38 +182,51 @@ export default function ProjetosAdmin() {
       imagem_url: projeto.imagem_url || "",
       status: projeto.status || "rascunho",
     });
+
+    setGaleria(projeto.galeria || []);
     setArquivo(null);
+    setArquivosGaleria([]);
     setError("");
     setMessage("");
+
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function novoProjeto() {
     setEditando(null);
     setForm(vazio);
+    setGaleria([]);
     setArquivo(null);
+    setArquivosGaleria([]);
     setError("");
     setMessage("");
+
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function salvarProjeto(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
     setSalvando(true);
     setError("");
     setMessage("");
+
+    const dadosProjeto = {
+      ...form,
+      galeria,
+    };
 
     let resultado;
 
     if (editando) {
       resultado = await supabase
         .from("projetos")
-        .update(form)
+        .update(dadosProjeto)
         .eq("id", editando);
     } else {
       resultado = await supabase
         .from("projetos")
-        .insert(form);
+        .insert(dadosProjeto);
     }
 
     if (resultado.error) {
@@ -166,9 +237,13 @@ export default function ProjetosAdmin() {
           ? "Projeto atualizado com sucesso!"
           : "Projeto cadastrado com sucesso!"
       );
+
       setForm(vazio);
+      setGaleria([]);
       setEditando(null);
       setArquivo(null);
+      setArquivosGaleria([]);
+
       await carregarProjetos();
     }
 
@@ -340,7 +415,7 @@ export default function ProjetosAdmin() {
               marginBottom: 18,
             }}
           >
-            {enviando ? "Enviando..." : "Enviar foto"}
+            {enviando ? "Enviando..." : "Enviar foto principal"}
           </button>
 
           {form.imagem_url && (
@@ -358,6 +433,81 @@ export default function ProjetosAdmin() {
             </div>
           )}
 
+          <hr style={{ margin: "25px 0", borderColor: "#e5ebe7" }} />
+
+          <h3 style={{ color: "#174d43" }}>Galeria de fotos</h3>
+          <p>Selecione várias imagens de uma só vez. Cada foto pode ter até 5 MB.</p>
+
+          <input
+            style={inputStyle}
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={e =>
+              setArquivosGaleria(Array.from(e.target.files || []))
+            }
+          />
+
+          <p>
+            {arquivosGaleria.length} foto(s) selecionada(s).
+          </p>
+
+          <button
+            type="button"
+            onClick={enviarGaleria}
+            disabled={enviandoGaleria || arquivosGaleria.length === 0}
+            style={{
+              ...buttonStyle,
+              opacity: enviandoGaleria || arquivosGaleria.length === 0 ? 0.6 : 1,
+              marginBottom: 20,
+            }}
+          >
+            {enviandoGaleria ? "Enviando fotos..." : "Enviar fotos da galeria"}
+          </button>
+
+          {galeria.length > 0 && (
+            <div style={{ marginBottom: 25 }}>
+              <p><strong>Fotos da galeria ({galeria.length}):</strong></p>
+
+              <div style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))",
+                gap: 12,
+              }}>
+                {galeria.map((imagem, index) => (
+                  <div key={`${imagem}-${index}`}>
+                    <img
+                      src={imagem}
+                      alt={`Foto ${index + 1}`}
+                      style={{
+                        width: "100%",
+                        height: 120,
+                        objectFit: "cover",
+                        borderRadius: 8,
+                      }}
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => removerFotoGaleria(index)}
+                      style={{
+                        ...buttonStyle,
+                        width: "100%",
+                        marginTop: 5,
+                        padding: 8,
+                        background: "#a33b35",
+                      }}
+                    >
+                      Remover
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <hr style={{ margin: "25px 0", borderColor: "#e5ebe7" }} />
+
           <label>Status</label>
           <select
             style={inputStyle}
@@ -372,7 +522,7 @@ export default function ProjetosAdmin() {
           {message && <p style={{ color: "#21834b" }}>{message}</p>}
 
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <button type="submit" disabled={salvando} style={buttonStyle}>
+            <button type="submit" disabled={salvando || enviando || enviandoGaleria} style={buttonStyle}>
               {salvando
                 ? "Salvando..."
                 : editando
@@ -429,6 +579,10 @@ export default function ProjetosAdmin() {
               {projeto.localizacao || "Localização não informada"} · {projeto.status}
             </small>
 
+            <p>
+              {projeto.galeria?.length || 0} foto(s) na galeria
+            </p>
+
             <div style={{
               display: "flex",
               gap: 10,
@@ -457,4 +611,3 @@ export default function ProjetosAdmin() {
     </main>
   );
 }
-
