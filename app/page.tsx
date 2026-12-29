@@ -302,10 +302,16 @@ export default function Home() {
               <p>Carregando serviços...</p>
             ) : servicos.length > 0 ? (
               servicos.map((servico, index) => (
-                <article
+                <a
+                  href={`/servicos/${servico.id}`}
                   className="project-card"
                   key={servico.id}
-                  style={{ display: "block" }}
+                  style={{
+                    display: "block",
+                    textDecoration: "none",
+                    color: "inherit",
+                    cursor: "pointer",
+                  }}
                 >
                   <div className="project-image">
                     {servico.imagem_url ? (
@@ -342,7 +348,11 @@ export default function Home() {
                   {servico.descricao && (
                     <p>{servico.descricao}</p>
                   )}
-                </article>
+
+                  <span className="text-link">
+                    CONHEÇA ESTE SERVIÇO ↗
+                  </span>
+                </a>
               ))
             ) : (
               <p>
