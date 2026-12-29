@@ -13,30 +13,19 @@ type Reportagem = {
   created_at: string;
 };
 
-const projects = [
-  {
-    category: "Paisagismo residencial",
-    title: "A natureza como protagonista dos espaços",
-    description: "A integração entre arquitetura, vegetação e bem-estar.",
-    image: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1100",
-  },
-  {
-    category: "Arquitetura e paisagismo",
-    title: "O verde que transforma a arquitetura",
-    description: "Como os jardins ampliam a experiência dos ambientes.",
-    image: "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?w=1100",
-  },
-  {
-    category: "Jardins e natureza",
-    title: "A beleza das composições tropicais",
-    description: "Texturas, volumes e diferentes tonalidades de verde.",
-    image: "https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?w=1100",
-  },
-];
+type Projeto = {
+  id: string;
+  titulo: string;
+  descricao: string | null;
+  localizacao: string | null;
+  imagem_url: string | null;
+};
 
 export default function Home() {
   const [reportagens, setReportagens] = useState<Reportagem[]>([]);
+  const [projetos, setProjetos] = useState<Projeto[]>([]);
   const [carregando, setCarregando] = useState(true);
+  const [carregandoProjetos, setCarregandoProjetos] = useState(true);
 
   useEffect(() => {
     async function carregarReportagens() {
@@ -55,7 +44,24 @@ export default function Home() {
       setCarregando(false);
     }
 
+    async function carregarProjetos() {
+      const { data, error } = await supabase
+        .from("projetos")
+        .select("id, titulo, descricao, localizacao, imagem_url")
+        .eq("status", "publicado")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.error("Erro ao carregar projetos:", error.message);
+      } else {
+        setProjetos(data || []);
+      }
+
+      setCarregandoProjetos(false);
+    }
+
     carregarReportagens();
+    carregarProjetos();
   }, []);
 
   return (
@@ -137,22 +143,63 @@ export default function Home() {
           </div>
 
           <div className="project-grid">
-            {projects.map((project, index) => (
-              <article className="project-card" key={project.title}>
-                <div className="project-image">
-                  <img src={project.image} alt={project.title} />
-                  <span className="project-index">0{index + 1}</span>
-                </div>
-                <span className="eyebrow">{project.category}</span>
-                <h3 className="editorial-title">{project.title}</h3>
-                <p>{project.description}</p>
-              </article>
-            ))}
+            {carregandoProjetos ? (
+              <p>Carregando projetos...</p>
+            ) : projetos.length > 0 ? (
+              projetos.map((project, index) => (
+                <article className="project-card" key={project.id}>
+                  <div className="project-image">
+                    {project.imagem_url ? (
+                      <img
+                        src={project.imagem_url}
+                        alt={project.titulo}
+                      />
+                    ) : (
+                      <div
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          minHeight: 220,
+                          background: "#e5ece7",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          color: "#174d43",
+                        }}
+                      >
+                        Projeto Lamartine
+                      </div>
+                    )}
+                    <span className="project-index">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                  </div>
+
+                  {project.localizacao && (
+                    <span className="eyebrow">
+                      {project.localizacao}
+                    </span>
+                  )}
+
+                  <h3 className="editorial-title">
+                    {project.titulo}
+                  </h3>
+
+                  {project.descricao && (
+                    <p>{project.descricao}</p>
+                  )}
+                </article>
+              ))
+            ) : (
+              <p>
+                Novos projetos serão apresentados em breve.
+              </p>
+            )}
           </div>
 
           <p className="portfolio-note">
-            Imagens ilustrativas. Projetos executados serão apresentados
-            nesta seção após o cadastramento no portfólio oficial.
+            Projetos apresentados conforme publicação no portfólio oficial
+            da Lamartine Paisagismo.
           </p>
         </div>
       </section>
