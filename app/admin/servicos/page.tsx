@@ -8,15 +8,28 @@ type Servico = {
   id: string;
   titulo: string;
   descricao: string | null;
+  conteudo: string | null;
   imagem_url: string | null;
+  galeria: string[] | null;
   status: string | null;
   created_at: string;
 };
 
-const vazio = {
+type FormServico = {
+  titulo: string;
+  descricao: string;
+  conteudo: string;
+  imagem_url: string;
+  galeria: string[];
+  status: string;
+};
+
+const vazio: FormServico = {
   titulo: "",
   descricao: "",
+  conteudo: "",
   imagem_url: "",
+  galeria: [],
   status: "rascunho",
 };
 
@@ -24,10 +37,12 @@ export default function ServicosAdmin() {
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [servicos, setServicos] = useState<Servico[]>([]);
-  const [form, setForm] = useState(vazio);
+  const [form, setForm] = useState<FormServico>(vazio);
   const [editando, setEditando] = useState<string | null>(null);
   const [arquivo, setArquivo] = useState<File | null>(null);
+  const [arquivosGaleria, setArquivosGaleria] = useState<File[]>([]);
   const [enviando, setEnviando] = useState(false);
+  const [enviandoGaleria, setEnviandoGaleria] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -55,7 +70,7 @@ export default function ServicosAdmin() {
   async function carregarServicos() {
     const { data, error } = await supabase
       .from("servicos")
-      .select("id, titulo, descricao, imagem_url, status, created_at")
+      .select("id, titulo, descricao, conteudo, imagem_url, galeria, status, created_at")
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -66,19 +81,34 @@ export default function ServicosAdmin() {
     setServicos(data || []);
   }
 
+  async function fazerUpload(file: File, pasta: string) {
+    if (!file.type.startsWith("image/")) {
+      throw new Error("Selecione somente arquivos de imagem.");
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error("Cada imagem deve ter no máximo 5 MB.");
+    }
+
+    const extensao = file.name.split(".").pop() || "jpg";
+    const caminho = `${pasta}/${crypto.randomUUID()}.${extensao}`;
+
+    const { error } = await supabase.storage
+      .from("reportagens")
+      .upload(caminho, file);
+
+    if (error) throw error;
+
+    const { data } = supabase.storage
+      .from("reportagens")
+      .getPublicUrl(caminho);
+
+    return data.publicUrl;
+  }
+
   async function enviarImagem() {
     if (!arquivo) {
       setError("Escolha uma imagem primeiro.");
-      return;
-    }
-
-    if (!arquivo.type.startsWith("image/")) {
-      setError("Selecione um arquivo de imagem.");
-      return;
-    }
-
-    if (arquivo.size > 5 * 1024 * 1024) {
-      setError("A imagem deve ter no máximo 5 MB.");
       return;
     }
 
@@ -86,31 +116,60 @@ export default function ServicosAdmin() {
     setError("");
     setMessage("");
 
-    const extensao = arquivo.name.split(".").pop() || "jpg";
-    const caminho = `servicos/${crypto.randomUUID()}.${extensao}`;
+    try {
+      const url = await fazerUpload(arquivo, "servicos");
 
-    const { error: uploadError } = await supabase.storage
-      .from("reportagens")
-      .upload(caminho, arquivo);
+      setForm(atual => ({
+        ...atual,
+        imagem_url: url,
+      }));
 
-    if (uploadError) {
-      setError("Erro ao enviar imagem: " + uploadError.message);
-      setEnviando(false);
+      setArquivo(null);
+      setMessage("Foto principal enviada com sucesso!");
+    } catch (erro: any) {
+      setError("Erro ao enviar imagem: " + erro.message);
+    }
+
+    setEnviando(false);
+  }
+
+  async function enviarGaleria() {
+    if (arquivosGaleria.length === 0) {
+      setError("Escolha pelo menos uma foto para a galeria.");
       return;
     }
 
-    const { data } = supabase.storage
-      .from("reportagens")
-      .getPublicUrl(caminho);
+    setEnviandoGaleria(true);
+    setError("");
+    setMessage("");
 
+    try {
+      const novasFotos: string[] = [];
+
+      for (const file of arquivosGaleria) {
+        const url = await fazerUpload(file, "servicos/galeria");
+        novasFotos.push(url);
+      }
+
+      setForm(atual => ({
+        ...atual,
+        galeria: [...atual.galeria, ...novasFotos],
+      }));
+
+      setArquivosGaleria([]);
+      setMessage("Fotos adicionadas à galeria com sucesso!");
+    } catch (erro: any) {
+      setError("Erro ao enviar galeria: " + erro.message);
+    }
+
+    setEnviandoGaleria(false);
+  }
+
+  function removerFotoGaleria(url: string) {
     setForm(atual => ({
       ...atual,
-      imagem_url: data.publicUrl,
+      galeria: atual.galeria.filter(foto => foto !== url),
     }));
-
-    setArquivo(null);
-    setMessage("Foto enviada com sucesso!");
-    setEnviando(false);
   }
 
   function abrirEdicao(servico: Servico) {
@@ -119,11 +178,14 @@ export default function ServicosAdmin() {
     setForm({
       titulo: servico.titulo || "",
       descricao: servico.descricao || "",
+      conteudo: servico.conteudo || "",
       imagem_url: servico.imagem_url || "",
+      galeria: servico.galeria || [],
       status: servico.status || "rascunho",
     });
 
     setArquivo(null);
+    setArquivosGaleria([]);
     setError("");
     setMessage("");
 
@@ -134,6 +196,7 @@ export default function ServicosAdmin() {
     setEditando(null);
     setForm(vazio);
     setArquivo(null);
+    setArquivosGaleria([]);
     setError("");
     setMessage("");
 
@@ -172,6 +235,7 @@ export default function ServicosAdmin() {
       setForm(vazio);
       setEditando(null);
       setArquivo(null);
+      setArquivosGaleria([]);
 
       await carregarServicos();
     }
@@ -309,16 +373,27 @@ export default function ServicosAdmin() {
             required
           />
 
-          <label>Descrição do serviço</label>
+          <label>Descrição resumida</label>
           <textarea
             style={inputStyle}
-            rows={5}
+            rows={4}
             value={form.descricao}
             onChange={e => setForm({ ...form, descricao: e.target.value })}
-            placeholder="Descreva o serviço oferecido"
+            placeholder="Resumo que aparecerá no cartão do site"
           />
 
-          <label>Foto do serviço</label>
+          <label>Conteúdo completo do serviço</label>
+          <textarea
+            style={inputStyle}
+            rows={10}
+            value={form.conteudo}
+            onChange={e => setForm({ ...form, conteudo: e.target.value })}
+            placeholder="Apresente o serviço em detalhes: etapas, benefícios, soluções e informações importantes."
+          />
+
+          <hr style={{ margin: "25px 0", borderColor: "#e5ebe7" }} />
+
+          <h3 style={{ color: "#174d43" }}>Foto principal</h3>
           <input
             style={inputStyle}
             type="file"
@@ -336,21 +411,88 @@ export default function ServicosAdmin() {
               marginBottom: 18,
             }}
           >
-            {enviando ? "Enviando..." : "Enviar foto"}
+            {enviando ? "Enviando..." : "Enviar foto principal"}
           </button>
 
           {form.imagem_url && (
             <div style={{ marginBottom: 20 }}>
-              <p>Foto selecionada:</p>
+              <p>Foto principal selecionada:</p>
               <img
                 src={form.imagem_url}
-                alt="Foto do serviço"
+                alt="Foto principal do serviço"
                 style={{
                   width: "100%",
                   maxWidth: 450,
                   borderRadius: 10,
                 }}
               />
+            </div>
+          )}
+
+          <hr style={{ margin: "25px 0", borderColor: "#e5ebe7" }} />
+
+          <h3 style={{ color: "#174d43" }}>Galeria de fotos</h3>
+          <p>Você pode selecionar várias imagens de uma vez.</p>
+
+          <input
+            style={inputStyle}
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={e =>
+              setArquivosGaleria(Array.from(e.target.files || []))
+            }
+          />
+
+          <button
+            type="button"
+            onClick={enviarGaleria}
+            disabled={enviandoGaleria || arquivosGaleria.length === 0}
+            style={{
+              ...buttonStyle,
+              opacity:
+                enviandoGaleria || arquivosGaleria.length === 0 ? 0.6 : 1,
+              marginBottom: 20,
+            }}
+          >
+            {enviandoGaleria
+              ? "Enviando fotos..."
+              : `Enviar ${arquivosGaleria.length} foto(s) para a galeria`}
+          </button>
+
+          {form.galeria.length > 0 && (
+            <div style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))",
+              gap: 12,
+              marginBottom: 20,
+            }}>
+              {form.galeria.map((foto, index) => (
+                <div key={foto}>
+                  <img
+                    src={foto}
+                    alt={`Foto ${index + 1} da galeria`}
+                    style={{
+                      width: "100%",
+                      height: 120,
+                      objectFit: "cover",
+                      borderRadius: 8,
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removerFotoGaleria(foto)}
+                    style={{
+                      ...buttonStyle,
+                      background: "#a33b35",
+                      width: "100%",
+                      marginTop: 5,
+                    }}
+                  >
+                    Remover foto
+                  </button>
+                </div>
+              ))}
             </div>
           )}
 
@@ -372,7 +514,7 @@ export default function ServicosAdmin() {
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <button
               type="submit"
-              disabled={salvando || enviando}
+              disabled={salvando || enviando || enviandoGaleria}
               style={buttonStyle}
             >
               {salvando
