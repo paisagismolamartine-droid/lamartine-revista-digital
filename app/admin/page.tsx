@@ -8,9 +8,18 @@ type Reportagem = {
   id: string;
   titulo: string;
   resumo: string | null;
+  conteudo?: string | null;
   categoria: string | null;
   status: string | null;
   created_at: string;
+};
+
+const vazio = {
+  titulo: "",
+  resumo: "",
+  conteudo: "",
+  categoria: "Paisagismo",
+  status: "rascunho",
 };
 
 export default function AdminPage() {
@@ -20,22 +29,19 @@ export default function AdminPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [reportagens, setReportagens] = useState<Reportagem[]>([]);
-  const [titulo, setTitulo] = useState("");
-  const [resumo, setResumo] = useState("");
-  const [conteudo, setConteudo] = useState("");
-  const [categoria, setCategoria] = useState("Paisagismo");
-  const [status, setStatus] = useState("rascunho");
+  const [form, setForm] = useState(vazio);
+  const [editando, setEditando] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
 
   async function carregarReportagens() {
     const { data, error } = await supabase
       .from("reportagens")
-      .select("id, titulo, resumo, categoria, status, created_at")
+      .select("id, titulo, resumo, conteudo, categoria, status, created_at")
       .order("created_at", { ascending: false });
 
     if (error) {
-      setError("Não foi possível carregar as reportagens: " + error.message);
+      setError("Erro ao carregar: " + error.message);
       return;
     }
 
@@ -52,9 +58,7 @@ export default function AdminPage() {
     iniciar();
 
     const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setUser(session?.user ?? null);
-      }
+      (_event, session) => setUser(session?.user ?? null)
     );
 
     return () => listener.subscription.unsubscribe();
@@ -88,33 +92,82 @@ export default function AdminPage() {
     setUser(null);
   }
 
+  function abrirEdicao(item: Reportagem) {
+    setEditando(item.id);
+    setForm({
+      titulo: item.titulo || "",
+      resumo: item.resumo || "",
+      conteudo: item.conteudo || "",
+      categoria: item.categoria || "Paisagismo",
+      status: item.status || "rascunho",
+    });
+    setMessage("");
+    setError("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function novaReportagem() {
+    setEditando(null);
+    setForm(vazio);
+    setMessage("");
+    setError("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   async function salvarReportagem(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setSaving(true);
     setError("");
     setMessage("");
 
-    const { error } = await supabase.from("reportagens").insert({
-      titulo,
-      resumo,
-      conteudo,
-      categoria,
-      status,
-    });
+    let resultado;
 
-    if (error) {
-      setError("Erro ao salvar: " + error.message);
+    if (editando) {
+      resultado = await supabase
+        .from("reportagens")
+        .update(form)
+        .eq("id", editando);
     } else {
-      setMessage("Reportagem salva com sucesso!");
-      setTitulo("");
-      setResumo("");
-      setConteudo("");
-      setCategoria("Paisagismo");
-      setStatus("rascunho");
+      resultado = await supabase
+        .from("reportagens")
+        .insert(form);
+    }
+
+    if (resultado.error) {
+      setError("Erro ao salvar: " + resultado.error.message);
+    } else {
+      setMessage(
+        editando
+          ? "Reportagem atualizada com sucesso!"
+          : "Reportagem cadastrada com sucesso!"
+      );
+      setEditando(null);
+      setForm(vazio);
       await carregarReportagens();
     }
 
     setSaving(false);
+  }
+
+  async function excluirReportagem(id: string) {
+    const confirmar = window.confirm(
+      "Tem certeza que deseja excluir esta reportagem?"
+    );
+
+    if (!confirmar) return;
+
+    const { error } = await supabase
+      .from("reportagens")
+      .delete()
+      .eq("id", id);
+
+    if (error) {
+      setError("Erro ao excluir: " + error.message);
+    } else {
+      setMessage("Reportagem excluída com sucesso!");
+      if (editando === id) novaReportagem();
+      await carregarReportagens();
+    }
   }
 
   const inputStyle = {
@@ -126,6 +179,15 @@ export default function AdminPage() {
     marginBottom: "16px",
     fontSize: "15px",
     boxSizing: "border-box" as const,
+  };
+
+  const buttonStyle = {
+    padding: "12px 20px",
+    background: "#174d43",
+    color: "white",
+    border: 0,
+    borderRadius: 8,
+    cursor: "pointer",
   };
 
   if (loading) {
@@ -141,14 +203,14 @@ export default function AdminPage() {
         justifyContent: "center",
         background: "#edf3ef",
         padding: 20,
-        fontFamily: "Arial, sans-serif"
+        fontFamily: "Arial, sans-serif",
       }}>
         <form onSubmit={entrar} style={{
           background: "white",
           padding: 35,
           borderRadius: 16,
           width: "100%",
-          maxWidth: 400
+          maxWidth: 400,
         }}>
           <h1 style={{ color: "#174d43" }}>Lamartine Paisagismo</h1>
           <h2>Área Administrativa</h2>
@@ -174,15 +236,7 @@ export default function AdminPage() {
 
           {error && <p style={{ color: "red" }}>{error}</p>}
 
-          <button style={{
-            width: "100%",
-            padding: 15,
-            background: "#174d43",
-            color: "white",
-            border: 0,
-            borderRadius: 8,
-            cursor: "pointer"
-          }}>
+          <button type="submit" style={{ ...buttonStyle, width: "100%" }}>
             Entrar no painel
           </button>
         </form>
@@ -194,48 +248,40 @@ export default function AdminPage() {
     <main style={{
       minHeight: "100vh",
       background: "#f4f7f5",
-      padding: "30px",
+      padding: 30,
       fontFamily: "Arial, sans-serif",
-      color: "#263b33"
+      color: "#263b33",
     }}>
       <header style={{
         display: "flex",
         justifyContent: "space-between",
         alignItems: "center",
         flexWrap: "wrap",
-        gap: 15
+        gap: 15,
       }}>
         <div>
           <h1 style={{ color: "#174d43" }}>Lamartine Paisagismo</h1>
           <p>Painel Administrativo</p>
         </div>
-        <button onClick={sair} style={{
-          padding: "12px 22px",
-          background: "#174d43",
-          color: "white",
-          border: 0,
-          borderRadius: 8,
-          cursor: "pointer"
-        }}>
-          Sair
-        </button>
+        <button onClick={sair} style={buttonStyle}>Sair</button>
       </header>
 
       <section style={{
         background: "white",
         padding: 25,
         borderRadius: 14,
-        marginTop: 25
+        marginTop: 25,
       }}>
-        <h2 style={{ color: "#174d43" }}>Nova reportagem</h2>
-        <p>Cadastre o conteúdo editorial da revista.</p>
+        <h2 style={{ color: "#174d43" }}>
+          {editando ? "Editar reportagem" : "Nova reportagem"}
+        </h2>
 
         <form onSubmit={salvarReportagem}>
           <label>Título da reportagem</label>
           <input
             style={inputStyle}
-            value={titulo}
-            onChange={e => setTitulo(e.target.value)}
+            value={form.titulo}
+            onChange={e => setForm({ ...form, titulo: e.target.value })}
             required
             placeholder="Digite o título"
           />
@@ -243,8 +289,8 @@ export default function AdminPage() {
           <label>Resumo</label>
           <textarea
             style={inputStyle}
-            value={resumo}
-            onChange={e => setResumo(e.target.value)}
+            value={form.resumo}
+            onChange={e => setForm({ ...form, resumo: e.target.value })}
             rows={3}
             placeholder="Resumo da reportagem"
           />
@@ -252,17 +298,17 @@ export default function AdminPage() {
           <label>Conteúdo completo</label>
           <textarea
             style={inputStyle}
-            value={conteudo}
-            onChange={e => setConteudo(e.target.value)}
-            rows={8}
+            value={form.conteudo}
+            onChange={e => setForm({ ...form, conteudo: e.target.value })}
+            rows={10}
             placeholder="Escreva a reportagem..."
           />
 
           <label>Categoria</label>
           <select
             style={inputStyle}
-            value={categoria}
-            onChange={e => setCategoria(e.target.value)}
+            value={form.categoria}
+            onChange={e => setForm({ ...form, categoria: e.target.value })}
           >
             <option>Paisagismo</option>
             <option>Jardinagem</option>
@@ -275,8 +321,8 @@ export default function AdminPage() {
           <label>Status</label>
           <select
             style={inputStyle}
-            value={status}
-            onChange={e => setStatus(e.target.value)}
+            value={form.status}
+            onChange={e => setForm({ ...form, status: e.target.value })}
           >
             <option value="rascunho">Rascunho</option>
             <option value="publicado">Publicado</option>
@@ -285,20 +331,20 @@ export default function AdminPage() {
           {error && <p style={{ color: "red" }}>{error}</p>}
           {message && <p style={{ color: "green" }}>{message}</p>}
 
-          <button
-            type="submit"
-            disabled={saving}
-            style={{
-              padding: "14px 25px",
-              background: "#174d43",
-              color: "white",
-              border: 0,
-              borderRadius: 8,
-              cursor: "pointer"
-            }}
-          >
-            {saving ? "Salvando..." : "Salvar reportagem"}
-          </button>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <button type="submit" disabled={saving} style={buttonStyle}>
+              {saving ? "Salvando..." : editando ? "Salvar alterações" : "Salvar reportagem"}
+            </button>
+
+            {editando && (
+              <button type="button" onClick={novaReportagem} style={{
+                ...buttonStyle,
+                background: "#69766f",
+              }}>
+                Cancelar edição
+              </button>
+            )}
+          </div>
         </form>
       </section>
 
@@ -306,9 +352,20 @@ export default function AdminPage() {
         background: "white",
         padding: 25,
         borderRadius: 14,
-        marginTop: 25
+        marginTop: 25,
       }}>
-        <h2 style={{ color: "#174d43" }}>Reportagens cadastradas</h2>
+        <div style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 10,
+        }}>
+          <h2 style={{ color: "#174d43" }}>Reportagens cadastradas</h2>
+          <button onClick={novaReportagem} style={buttonStyle}>
+            + Nova reportagem
+          </button>
+        </div>
 
         {reportagens.length === 0 && (
           <p>Nenhuma reportagem cadastrada ainda.</p>
@@ -316,14 +373,41 @@ export default function AdminPage() {
 
         {reportagens.map(item => (
           <article key={item.id} style={{
-            padding: 16,
-            borderBottom: "1px solid #e5ebe7"
+            padding: 18,
+            borderBottom: "1px solid #e5ebe7",
+            marginTop: 8,
           }}>
-            <h3>{item.titulo}</h3>
+            <h3 style={{ color: "#174d43" }}>{item.titulo}</h3>
             <p>{item.resumo}</p>
             <small>
               {item.categoria} · {item.status}
             </small>
+
+            <div style={{
+              display: "flex",
+              gap: 10,
+              flexWrap: "wrap",
+              marginTop: 14,
+            }}>
+              <button
+                type="button"
+                onClick={() => abrirEdicao(item)}
+                style={buttonStyle}
+              >
+                Abrir e editar
+              </button>
+
+              <button
+                type="button"
+                onClick={() => excluirReportagem(item.id)}
+                style={{
+                  ...buttonStyle,
+                  background: "#a33b35",
+                }}
+              >
+                Excluir
+              </button>
+            </div>
           </article>
         ))}
       </section>
