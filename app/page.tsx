@@ -1,3 +1,18 @@
+
+"use client";
+
+import { useEffect, useState } from "react";
+import { supabase } from "./lib/supabase";
+
+type Reportagem = {
+  id: string;
+  titulo: string;
+  resumo: string | null;
+  conteudo: string | null;
+  categoria: string | null;
+  created_at: string;
+};
+
 const projects = [
   {
     category: "Paisagismo residencial",
@@ -19,13 +34,30 @@ const projects = [
   },
 ];
 
-const articles = [
-  "A importância do paisagismo na valorização dos empreendimentos",
-  "Arquitetura biofílica: aproximando pessoas e natureza",
-  "Como escolher espécies vegetais para áreas externas",
-];
-
 export default function Home() {
+  const [reportagens, setReportagens] = useState<Reportagem[]>([]);
+  const [carregando, setCarregando] = useState(true);
+
+  useEffect(() => {
+    async function carregarReportagens() {
+      const { data, error } = await supabase
+        .from("reportagens")
+        .select("id, titulo, resumo, conteudo, categoria, created_at")
+        .eq("status", "publicado")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.error("Erro ao carregar reportagens:", error.message);
+      } else {
+        setReportagens(data || []);
+      }
+
+      setCarregando(false);
+    }
+
+    carregarReportagens();
+  }, []);
+
   return (
     <main>
       <header className="header">
@@ -54,7 +86,9 @@ export default function Home() {
         <div className="hero-image" />
         <div className="hero-overlay" />
         <div className="container hero-content">
-          <span className="hero-label">REVISTA DIGITAL · PAISAGISMO E NATUREZA</span>
+          <span className="hero-label">
+            REVISTA DIGITAL · PAISAGISMO E NATUREZA
+          </span>
           <h1 className="editorial-title">
             A natureza transforma.
             <br />
@@ -115,6 +149,7 @@ export default function Home() {
               </article>
             ))}
           </div>
+
           <p className="portfolio-note">
             Imagens ilustrativas. Projetos executados serão apresentados
             nesta seção após o cadastramento no portfólio oficial.
@@ -151,22 +186,42 @@ export default function Home() {
         <div className="section-heading">
           <div>
             <span className="eyebrow">REVISTA LAMARTINE</span>
-            <h2 className="editorial-title">Ideias que cultivam conhecimento</h2>
+            <h2 className="editorial-title">
+              Ideias que cultivam conhecimento
+            </h2>
           </div>
         </div>
+
         <div className="article-list">
-          {articles.map((article, index) => (
-            <article className="article-item" key={article}>
-              <span className="article-number">0{index + 1}</span>
-              <h3 className="editorial-title">{article}</h3>
-              <span className="article-arrow">↗</span>
-            </article>
-          ))}
+          {carregando ? (
+            <p>Carregando reportagens...</p>
+          ) : reportagens.length > 0 ? (
+            reportagens.map((reportagem, index) => (
+              <article className="article-item" key={reportagem.id}>
+                <span className="article-number">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <div>
+                  {reportagem.categoria && (
+                    <span className="eyebrow">
+                      {reportagem.categoria}
+                    </span>
+                  )}
+                  <h3 className="editorial-title">
+                    {reportagem.titulo}
+                  </h3>
+                  {reportagem.resumo && <p>{reportagem.resumo}</p>}
+                </div>
+                <span className="article-arrow">↗</span>
+              </article>
+            ))
+          ) : (
+            <p>
+              Em breve, novas reportagens sobre paisagismo,
+              arquitetura, jardins e natureza.
+            </p>
+          )}
         </div>
-        <p className="portfolio-note">
-          Conteúdos editoriais de demonstração. As reportagens completas
-          serão cadastradas e revisadas no painel administrativo.
-        </p>
       </section>
 
       <section className="services-section">
@@ -198,6 +253,7 @@ export default function Home() {
               jardins e natureza.
             </p>
           </div>
+
           <div className="footer-links">
             <span className="eyebrow">NAVEGAÇÃO</span>
             <a href="#empresa">A Empresa</a>
@@ -205,13 +261,16 @@ export default function Home() {
             <a href="#reportagens">Reportagens</a>
             <a href="#paisagismo">Paisagismo</a>
           </div>
+
           <div className="footer-links">
             <span className="eyebrow">CONTATO</span>
             <p>Informações oficiais em atualização.</p>
           </div>
         </div>
+
         <div className="container footer-bottom">
-          © {new Date().getFullYear()} Lamartine Paisagismo. Todos os direitos reservados.
+          © {new Date().getFullYear()} Lamartine Paisagismo.
+          Todos os direitos reservados.
         </div>
       </footer>
     </main>
