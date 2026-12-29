@@ -197,23 +197,39 @@ export default function Home() {
             <p>Carregando reportagens...</p>
           ) : reportagens.length > 0 ? (
             reportagens.map((reportagem, index) => (
-              <article className="article-item" key={reportagem.id}>
+              <a
+                href={`/reportagens/${reportagem.id}`}
+                className="article-item"
+                key={reportagem.id}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 20,
+                  textDecoration: "none",
+                  color: "inherit",
+                  cursor: "pointer",
+                }}
+              >
                 <span className="article-number">
                   {String(index + 1).padStart(2, "0")}
                 </span>
-                <div>
+
+                <div style={{ flex: 1 }}>
                   {reportagem.categoria && (
                     <span className="eyebrow">
                       {reportagem.categoria}
                     </span>
                   )}
+
                   <h3 className="editorial-title">
                     {reportagem.titulo}
                   </h3>
+
                   {reportagem.resumo && <p>{reportagem.resumo}</p>}
                 </div>
+
                 <span className="article-arrow">↗</span>
-              </article>
+              </a>
             ))
           ) : (
             <p>
