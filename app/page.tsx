@@ -228,10 +228,7 @@ export default function Home() {
                 >
                   <div className="project-image">
                     {project.imagem_url ? (
-                      <img
-                        src={project.imagem_url}
-                        alt={project.titulo}
-                      />
+                      <img src={project.imagem_url} alt={project.titulo} />
                     ) : (
                       <div
                         style={{
@@ -255,24 +252,16 @@ export default function Home() {
                   </div>
 
                   {project.localizacao && (
-                    <span className="eyebrow">
-                      {project.localizacao}
-                    </span>
+                    <span className="eyebrow">{project.localizacao}</span>
                   )}
 
-                  <h3 className="editorial-title">
-                    {project.titulo}
-                  </h3>
+                  <h3 className="editorial-title">{project.titulo}</h3>
 
-                  {project.descricao && (
-                    <p>{project.descricao}</p>
-                  )}
+                  {project.descricao && <p>{project.descricao}</p>}
                 </a>
               ))
             ) : (
-              <p>
-                Novos projetos serão apresentados em breve.
-              </p>
+              <p>Novos projetos serão apresentados em breve.</p>
             )}
           </div>
 
@@ -345,19 +334,18 @@ export default function Home() {
                     {servico.titulo}
                   </h3>
 
-                  {servico.descricao && (
-                    <p>{servico.descricao}</p>
-                  )}
+                  {servico.descricao && <p>{servico.descricao}</p>}
 
-                  <span className="text-link">
+                  <span
+                    className="text-link"
+                    style={{ display: "inline-block", marginTop: 15 }}
+                  >
                     CONHEÇA ESTE SERVIÇO ↗
                   </span>
                 </a>
               ))
             ) : (
-              <p>
-                Nossos serviços serão apresentados em breve.
-              </p>
+              <p>Nossos serviços serão apresentados em breve.</p>
             )}
           </div>
         </div>
@@ -430,9 +418,7 @@ export default function Home() {
                     </span>
                   )}
 
-                  <h3 className="editorial-title">
-                    {reportagem.titulo}
-                  </h3>
+                  <h3 className="editorial-title">{reportagem.titulo}</h3>
 
                   {reportagem.resumo && <p>{reportagem.resumo}</p>}
                 </div>
