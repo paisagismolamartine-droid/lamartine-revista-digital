@@ -9,6 +9,7 @@ type Reportagem = {
   titulo: string;
   resumo: string | null;
   conteudo?: string | null;
+  imagem_url?: string | null;
   categoria: string | null;
   status: string | null;
   created_at: string;
@@ -18,6 +19,7 @@ const vazio = {
   titulo: "",
   resumo: "",
   conteudo: "",
+  imagem_url: "",
   categoria: "Paisagismo",
   status: "rascunho",
 };
@@ -32,12 +34,14 @@ export default function AdminPage() {
   const [form, setForm] = useState(vazio);
   const [editando, setEditando] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [enviandoImagem, setEnviandoImagem] = useState(false);
+  const [arquivo, setArquivo] = useState<File | null>(null);
   const [message, setMessage] = useState("");
 
   async function carregarReportagens() {
     const { data, error } = await supabase
       .from("reportagens")
-      .select("id, titulo, resumo, conteudo, categoria, status, created_at")
+      .select("id, titulo, resumo, conteudo, imagem_url, categoria, status, created_at")
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -92,15 +96,65 @@ export default function AdminPage() {
     setUser(null);
   }
 
+  async function enviarImagem() {
+    if (!arquivo) {
+      setError("Escolha uma imagem primeiro.");
+      return;
+    }
+
+    if (!arquivo.type.startsWith("image/")) {
+      setError("Selecione um arquivo de imagem.");
+      return;
+    }
+
+    if (arquivo.size > 5 * 1024 * 1024) {
+      setError("A imagem deve ter no máximo 5 MB.");
+      return;
+    }
+
+    setEnviandoImagem(true);
+    setError("");
+    setMessage("");
+
+    const extensao = arquivo.name.split(".").pop() || "jpg";
+    const nomeArquivo = `${crypto.randomUUID()}.${extensao}`;
+    const caminho = nomeArquivo;
+
+    const { error: uploadError } = await supabase.storage
+      .from("reportagens")
+      .upload(caminho, arquivo);
+
+    if (uploadError) {
+      setError("Erro ao enviar imagem: " + uploadError.message);
+      setEnviandoImagem(false);
+      return;
+    }
+
+    const { data } = supabase.storage
+      .from("reportagens")
+      .getPublicUrl(caminho);
+
+    setForm((atual) => ({
+      ...atual,
+      imagem_url: data.publicUrl,
+    }));
+
+    setMessage("Imagem enviada com sucesso!");
+    setArquivo(null);
+    setEnviandoImagem(false);
+  }
+
   function abrirEdicao(item: Reportagem) {
     setEditando(item.id);
     setForm({
       titulo: item.titulo || "",
       resumo: item.resumo || "",
       conteudo: item.conteudo || "",
+      imagem_url: item.imagem_url || "",
       categoria: item.categoria || "Paisagismo",
       status: item.status || "rascunho",
     });
+    setArquivo(null);
     setMessage("");
     setError("");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -109,6 +163,7 @@ export default function AdminPage() {
   function novaReportagem() {
     setEditando(null);
     setForm(vazio);
+    setArquivo(null);
     setMessage("");
     setError("");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -143,6 +198,7 @@ export default function AdminPage() {
       );
       setEditando(null);
       setForm(vazio);
+      setArquivo(null);
       await carregarReportagens();
     }
 
@@ -304,6 +360,42 @@ export default function AdminPage() {
             placeholder="Escreva a reportagem..."
           />
 
+          <label>Imagem da reportagem</label>
+          <input
+            style={inputStyle}
+            type="file"
+            accept="image/*"
+            onChange={e => setArquivo(e.target.files?.[0] || null)}
+          />
+
+          <button
+            type="button"
+            onClick={enviarImagem}
+            disabled={enviandoImagem || !arquivo}
+            style={{
+              ...buttonStyle,
+              opacity: enviandoImagem || !arquivo ? 0.6 : 1,
+              marginBottom: 18,
+            }}
+          >
+            {enviandoImagem ? "Enviando imagem..." : "Enviar imagem"}
+          </button>
+
+          {form.imagem_url && (
+            <div style={{ marginBottom: 20 }}>
+              <p>Imagem selecionada:</p>
+              <img
+                src={form.imagem_url}
+                alt="Imagem da reportagem"
+                style={{
+                  width: "100%",
+                  maxWidth: 450,
+                  borderRadius: 10,
+                }}
+              />
+            </div>
+          )}
+
           <label>Categoria</label>
           <select
             style={inputStyle}
@@ -337,10 +429,11 @@ export default function AdminPage() {
             </button>
 
             {editando && (
-              <button type="button" onClick={novaReportagem} style={{
-                ...buttonStyle,
-                background: "#69766f",
-              }}>
+              <button
+                type="button"
+                onClick={novaReportagem}
+                style={{ ...buttonStyle, background: "#69766f" }}
+              >
                 Cancelar edição
               </button>
             )}
@@ -378,10 +471,17 @@ export default function AdminPage() {
             marginTop: 8,
           }}>
             <h3 style={{ color: "#174d43" }}>{item.titulo}</h3>
+
+            {item.imagem_url && (
+              <img
+                src={item.imagem_url}
+                alt={item.titulo}
+                style={{ width: 150, borderRadius: 8 }}
+              />
+            )}
+
             <p>{item.resumo}</p>
-            <small>
-              {item.categoria} · {item.status}
-            </small>
+            <small>{item.categoria} · {item.status}</small>
 
             <div style={{
               display: "flex",
@@ -400,10 +500,7 @@ export default function AdminPage() {
               <button
                 type="button"
                 onClick={() => excluirReportagem(item.id)}
-                style={{
-                  ...buttonStyle,
-                  background: "#a33b35",
-                }}
+                style={{ ...buttonStyle, background: "#a33b35" }}
               >
                 Excluir
               </button>
