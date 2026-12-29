@@ -21,6 +21,13 @@ type Projeto = {
   imagem_url: string | null;
 };
 
+type Servico = {
+  id: string;
+  titulo: string;
+  descricao: string | null;
+  imagem_url: string | null;
+};
+
 type FotoHome = {
   identificador: string;
   imagem_url: string | null;
@@ -29,10 +36,12 @@ type FotoHome = {
 export default function Home() {
   const [reportagens, setReportagens] = useState<Reportagem[]>([]);
   const [projetos, setProjetos] = useState<Projeto[]>([]);
+  const [servicos, setServicos] = useState<Servico[]>([]);
   const [fotoAbertura, setFotoAbertura] = useState<string | null>(null);
   const [fotoEditorial, setFotoEditorial] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [carregandoProjetos, setCarregandoProjetos] = useState(true);
+  const [carregandoServicos, setCarregandoServicos] = useState(true);
 
   useEffect(() => {
     async function carregarFotosHome() {
@@ -89,9 +98,26 @@ export default function Home() {
       setCarregandoProjetos(false);
     }
 
+    async function carregarServicos() {
+      const { data, error } = await supabase
+        .from("servicos")
+        .select("id, titulo, descricao, imagem_url")
+        .eq("status", "publicado")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.error("Erro ao carregar serviços:", error.message);
+      } else {
+        setServicos(data || []);
+      }
+
+      setCarregandoServicos(false);
+    }
+
     carregarFotosHome();
     carregarReportagens();
     carregarProjetos();
+    carregarServicos();
   }, []);
 
   return (
@@ -107,6 +133,7 @@ export default function Home() {
             <a href="/">Início</a>
             <a href="#empresa">A Empresa</a>
             <a href="#projetos">Projetos</a>
+            <a href="#servicos">Serviços</a>
             <a href="#reportagens">Reportagens</a>
             <a href="#paisagismo">Paisagismo</a>
             <a href="#contato">Contato</a>
@@ -256,6 +283,76 @@ export default function Home() {
         </div>
       </section>
 
+      <section
+        className="projects-section"
+        id="servicos"
+        style={{ background: "#edf3ef" }}
+      >
+        <div className="container">
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">O QUE FAZEMOS</span>
+              <h2 className="editorial-title">Nossos serviços</h2>
+            </div>
+            <span className="section-note">SOLUÇÕES EM PAISAGISMO</span>
+          </div>
+
+          <div className="project-grid">
+            {carregandoServicos ? (
+              <p>Carregando serviços...</p>
+            ) : servicos.length > 0 ? (
+              servicos.map((servico, index) => (
+                <article
+                  className="project-card"
+                  key={servico.id}
+                  style={{ display: "block" }}
+                >
+                  <div className="project-image">
+                    {servico.imagem_url ? (
+                      <img
+                        src={servico.imagem_url}
+                        alt={servico.titulo}
+                      />
+                    ) : (
+                      <div
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          minHeight: 220,
+                          background: "#dce8df",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          color: "#174d43",
+                        }}
+                      >
+                        Lamartine Paisagismo
+                      </div>
+                    )}
+
+                    <span className="project-index">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                  </div>
+
+                  <h3 className="editorial-title">
+                    {servico.titulo}
+                  </h3>
+
+                  {servico.descricao && (
+                    <p>{servico.descricao}</p>
+                  )}
+                </article>
+              ))
+            ) : (
+              <p>
+                Nossos serviços serão apresentados em breve.
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
+
       <section className="editorial-section" id="reportagens">
         <div className="container editorial-layout">
           <div className="editorial-cover">
@@ -376,6 +473,7 @@ export default function Home() {
             <span className="eyebrow">NAVEGAÇÃO</span>
             <a href="#empresa">A Empresa</a>
             <a href="#projetos">Projetos</a>
+            <a href="#servicos">Serviços</a>
             <a href="#reportagens">Reportagens</a>
             <a href="#paisagismo">Paisagismo</a>
           </div>
