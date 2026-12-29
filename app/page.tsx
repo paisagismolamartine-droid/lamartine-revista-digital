@@ -21,13 +21,42 @@ type Projeto = {
   imagem_url: string | null;
 };
 
+type FotoHome = {
+  identificador: string;
+  imagem_url: string | null;
+};
+
 export default function Home() {
   const [reportagens, setReportagens] = useState<Reportagem[]>([]);
   const [projetos, setProjetos] = useState<Projeto[]>([]);
+  const [fotoAbertura, setFotoAbertura] = useState<string | null>(null);
+  const [fotoEditorial, setFotoEditorial] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [carregandoProjetos, setCarregandoProjetos] = useState(true);
 
   useEffect(() => {
+    async function carregarFotosHome() {
+      const { data, error } = await supabase
+        .from("fotos_home")
+        .select("identificador, imagem_url");
+
+      if (error) {
+        console.error("Erro ao carregar fotos da home:", error.message);
+        return;
+      }
+
+      const abertura = data?.find(
+        (foto: FotoHome) => foto.identificador === "abertura"
+      );
+
+      const editorial = data?.find(
+        (foto: FotoHome) => foto.identificador === "editorial"
+      );
+
+      setFotoAbertura(abertura?.imagem_url || null);
+      setFotoEditorial(editorial?.imagem_url || null);
+    }
+
     async function carregarReportagens() {
       const { data, error } = await supabase
         .from("reportagens")
@@ -60,6 +89,7 @@ export default function Home() {
       setCarregandoProjetos(false);
     }
 
+    carregarFotosHome();
     carregarReportagens();
     carregarProjetos();
   }, []);
@@ -89,7 +119,18 @@ export default function Home() {
       </header>
 
       <section className="hero">
-        <div className="hero-image" />
+        <div
+          className="hero-image"
+          style={
+            fotoAbertura
+              ? {
+                  backgroundImage: `url("${fotoAbertura}")`,
+                  backgroundSize: "cover",
+                  backgroundPosition: "center",
+                }
+              : undefined
+          }
+        />
         <div className="hero-overlay" />
         <div className="container hero-content">
           <span className="hero-label">
@@ -219,7 +260,10 @@ export default function Home() {
         <div className="container editorial-layout">
           <div className="editorial-cover">
             <img
-              src="https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=1200"
+              src={
+                fotoEditorial ||
+                "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=1200"
+              }
               alt="Jardim tropical e vegetação ornamental"
             />
           </div>
