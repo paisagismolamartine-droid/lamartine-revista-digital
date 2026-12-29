@@ -332,4 +332,3 @@ const botao: React.CSSProperties = {
   borderRadius: 8,
   cursor: "pointer",
 };
-
