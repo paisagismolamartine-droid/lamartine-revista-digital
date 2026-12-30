@@ -9,6 +9,7 @@ type Empresa = {
   nome_empresa: string;
   slogan: string;
   logotipo_url: string;
+  foto_equipe_url: string;
   historia: string;
   missao: string;
   visao: string;
@@ -28,6 +29,7 @@ const vazio: Empresa = {
   nome_empresa: "",
   slogan: "",
   logotipo_url: "",
+  foto_equipe_url: "",
   historia: "",
   missao: "",
   visao: "",
@@ -48,7 +50,10 @@ export default function EmpresaPage() {
   const [emailLogin, setEmailLogin] = useState("");
   const [senha, setSenha] = useState("");
   const [empresa, setEmpresa] = useState<Empresa>(vazio);
+
   const [arquivoLogo, setArquivoLogo] = useState<File | null>(null);
+  const [arquivoEquipe, setArquivoEquipe] = useState<File | null>(null);
+
   const [carregando, setCarregando] = useState(false);
   const [mensagem, setMensagem] = useState("");
 
@@ -88,6 +93,7 @@ export default function EmpresaPage() {
         nome_empresa: data.nome_empresa || "",
         slogan: data.slogan || "",
         logotipo_url: data.logotipo_url || "",
+        foto_equipe_url: data.foto_equipe_url || "",
         historia: data.historia || "",
         missao: data.missao || "",
         visao: data.visao || "",
@@ -105,7 +111,7 @@ export default function EmpresaPage() {
     }
   }
 
-  async function entrar(e: React.FormEvent) {
+  async function entrar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setCarregando(true);
     setMensagem("");
@@ -131,16 +137,18 @@ export default function EmpresaPage() {
     }));
   }
 
-  async function salvar(e: React.FormEvent) {
+  async function salvar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setCarregando(true);
     setMensagem("");
 
     let logoUrl = empresa.logotipo_url;
+    let fotoEquipeUrl = empresa.foto_equipe_url;
 
+    // Enviar logotipo
     if (arquivoLogo) {
       if (!arquivoLogo.type.startsWith("image/")) {
-        setMensagem("Selecione um arquivo de imagem.");
+        setMensagem("Selecione uma imagem válida para o logotipo.");
         setCarregando(false);
         return;
       }
@@ -171,10 +179,45 @@ export default function EmpresaPage() {
       logoUrl = data.publicUrl;
     }
 
+    // Enviar foto da equipe
+    if (arquivoEquipe) {
+      if (!arquivoEquipe.type.startsWith("image/")) {
+        setMensagem("Selecione uma imagem válida para a foto da equipe.");
+        setCarregando(false);
+        return;
+      }
+
+      if (arquivoEquipe.size > 5 * 1024 * 1024) {
+        setMensagem("A foto da equipe deve ter no máximo 5 MB.");
+        setCarregando(false);
+        return;
+      }
+
+      const extensao = arquivoEquipe.name.split(".").pop() || "jpg";
+      const caminho = `empresa/equipe-${crypto.randomUUID()}.${extensao}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("reportagens")
+        .upload(caminho, arquivoEquipe);
+
+      if (uploadError) {
+        setMensagem("Erro ao enviar foto da equipe: " + uploadError.message);
+        setCarregando(false);
+        return;
+      }
+
+      const { data } = supabase.storage
+        .from("reportagens")
+        .getPublicUrl(caminho);
+
+      fotoEquipeUrl = data.publicUrl;
+    }
+
     const dados = {
       nome_empresa: empresa.nome_empresa,
       slogan: empresa.slogan,
       logotipo_url: logoUrl,
+      foto_equipe_url: fotoEquipeUrl,
       historia: empresa.historia,
       missao: empresa.missao,
       visao: empresa.visao,
@@ -223,8 +266,12 @@ export default function EmpresaPage() {
       setEmpresa((anterior) => ({
         ...anterior,
         logotipo_url: logoUrl,
+        foto_equipe_url: fotoEquipeUrl,
       }));
+
       setArquivoLogo(null);
+      setArquivoEquipe(null);
+
       setMensagem("Dados da empresa salvos com sucesso!");
     }
 
@@ -360,12 +407,17 @@ export default function EmpresaPage() {
             />
 
             <label>Logotipo da empresa</label>
+
             {empresa.logotipo_url && (
               <p>
                 <img
                   src={empresa.logotipo_url}
                   alt="Logotipo da empresa"
-                  style={{ maxWidth: 180, maxHeight: 120, objectFit: "contain" }}
+                  style={{
+                    maxWidth: 180,
+                    maxHeight: 120,
+                    objectFit: "contain",
+                  }}
                 />
               </p>
             )}
@@ -376,6 +428,51 @@ export default function EmpresaPage() {
               style={campo}
               onChange={(e) => setArquivoLogo(e.target.files?.[0] || null)}
             />
+
+            <hr style={{
+              border: 0,
+              borderTop: "1px solid #e5ebe7",
+              margin: "25px 0",
+            }} />
+
+            <h2>Foto da equipe Lamartine</h2>
+
+            <p style={{ color: "#68776f" }}>
+              Envie uma foto com os três integrantes da equipe.
+              Essa imagem será utilizada na parte superior da página
+              Conhecer a Lamartine.
+            </p>
+
+            {empresa.foto_equipe_url && (
+              <div style={{ marginBottom: 18 }}>
+                <p>Foto atual da equipe:</p>
+                <img
+                  src={empresa.foto_equipe_url}
+                  alt="Equipe Lamartine Paisagismo"
+                  style={{
+                    width: "100%",
+                    maxWidth: 550,
+                    maxHeight: 350,
+                    objectFit: "cover",
+                    borderRadius: 12,
+                  }}
+                />
+              </div>
+            )}
+
+            <label>Escolher foto dos três integrantes</label>
+            <input
+              type="file"
+              accept="image/*"
+              style={campo}
+              onChange={(e) => setArquivoEquipe(e.target.files?.[0] || null)}
+            />
+
+            {arquivoEquipe && (
+              <p style={{ color: "#174d43" }}>
+                Foto selecionada: {arquivoEquipe.name}
+              </p>
+            )}
           </section>
 
           <section style={secao}>
@@ -494,6 +591,7 @@ export default function EmpresaPage() {
             marginTop: 20,
             marginBottom: 30,
             fontSize: 16,
+            opacity: carregando ? 0.6 : 1,
           }}>
             {carregando ? "Salvando..." : "SALVAR DADOS DA EMPRESA"}
           </button>
@@ -504,6 +602,7 @@ export default function EmpresaPage() {
             background: "white",
             padding: 15,
             borderRadius: 10,
+            color: mensagem.includes("Erro") ? "#a33b35" : "#174d43",
           }}>
             {mensagem}
           </p>
@@ -520,4 +619,3 @@ const secao: React.CSSProperties = {
   marginTop: 25,
   boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
 };
-
