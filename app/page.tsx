@@ -33,12 +33,31 @@ type FotoHome = {
   imagem_url: string | null;
 };
 
+type DadosEmpresa = {
+  nome_empresa: string | null;
+  telefone: string | null;
+  whatsapp: string | null;
+  email: string | null;
+  endereco: string | null;
+  cidade: string | null;
+  estado: string | null;
+  instagram: string | null;
+  facebook: string | null;
+  linkedin: string | null;
+};
+
+function prepararLink(url: string | null) {
+  if (!url) return "";
+  return url.startsWith("http") ? url : `https://${url}`;
+}
+
 export default function Home() {
   const [reportagens, setReportagens] = useState<Reportagem[]>([]);
   const [projetos, setProjetos] = useState<Projeto[]>([]);
   const [servicos, setServicos] = useState<Servico[]>([]);
   const [fotoAbertura, setFotoAbertura] = useState<string | null>(null);
   const [fotoEditorial, setFotoEditorial] = useState<string | null>(null);
+  const [empresa, setEmpresa] = useState<DadosEmpresa | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [carregandoProjetos, setCarregandoProjetos] = useState(true);
   const [carregandoServicos, setCarregandoServicos] = useState(true);
@@ -64,6 +83,22 @@ export default function Home() {
 
       setFotoAbertura(abertura?.imagem_url || null);
       setFotoEditorial(editorial?.imagem_url || null);
+    }
+
+    async function carregarEmpresa() {
+      const { data, error } = await supabase
+        .from("dados_empresa")
+        .select(
+          "nome_empresa, telefone, whatsapp, email, endereco, cidade, estado, instagram, facebook, linkedin"
+        )
+        .limit(1)
+        .maybeSingle();
+
+      if (error) {
+        console.error("Erro ao carregar dados da empresa:", error.message);
+      } else {
+        setEmpresa(data);
+      }
     }
 
     async function carregarReportagens() {
@@ -115,10 +150,27 @@ export default function Home() {
     }
 
     carregarFotosHome();
+    carregarEmpresa();
     carregarReportagens();
     carregarProjetos();
     carregarServicos();
   }, []);
+
+  const telefoneLink = empresa?.telefone?.replace(/\D/g, "") || "";
+  const whatsappNumero = empresa?.whatsapp?.replace(/\D/g, "") || "";
+  const whatsappCompleto = whatsappNumero
+    ? whatsappNumero.startsWith("55")
+      ? whatsappNumero
+      : `55${whatsappNumero}`
+    : "";
+
+  const enderecoCompleto = [
+    empresa?.endereco,
+    empresa?.cidade,
+    empresa?.estado,
+  ]
+    .filter(Boolean)
+    .join(" - ");
 
   return (
     <main>
@@ -420,6 +472,7 @@ export default function Home() {
               Revista digital de paisagismo, arquitetura,
               jardins e natureza.
             </p>
+            {empresa?.nome_empresa && <p>{empresa.nome_empresa}</p>}
           </div>
 
           <div className="footer-links">
@@ -433,8 +486,70 @@ export default function Home() {
           </div>
 
           <div className="footer-links">
-            <span className="eyebrow">CONTATO</span>
-            <p>Informações oficiais em atualização.</p>
+            <span className="eyebrow">FALE CONOSCO</span>
+
+            {empresa?.telefone && (
+              <a href={`tel:${telefoneLink}`}>
+                Telefone: {empresa.telefone}
+              </a>
+            )}
+
+            {empresa?.whatsapp && whatsappCompleto && (
+              <a
+                href={`https://wa.me/${whatsappCompleto}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                WhatsApp: {empresa.whatsapp}
+              </a>
+            )}
+
+            {empresa?.email && (
+              <a href={`mailto:${empresa.email}`}>
+                E-mail: {empresa.email}
+              </a>
+            )}
+
+            {enderecoCompleto && (
+              <p>Endereço: {enderecoCompleto}</p>
+            )}
+
+            {empresa?.instagram && (
+              <a
+                href={prepararLink(empresa.instagram)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Instagram ↗
+              </a>
+            )}
+
+            {empresa?.facebook && (
+              <a
+                href={prepararLink(empresa.facebook)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Facebook ↗
+              </a>
+            )}
+
+            {empresa?.linkedin && (
+              <a
+                href={prepararLink(empresa.linkedin)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                LinkedIn ↗
+              </a>
+            )}
+
+            {!empresa?.telefone &&
+              !empresa?.whatsapp &&
+              !empresa?.email &&
+              !enderecoCompleto && (
+                <p>Entre em contato com a Lamartine Paisagismo.</p>
+              )}
           </div>
         </div>
 
