@@ -8,6 +8,7 @@ type Empresa = {
   nome_empresa: string | null;
   slogan: string | null;
   logotipo_url: string | null;
+  foto_equipe_url: string | null;
   historia: string | null;
   missao: string | null;
   visao: string | null;
@@ -181,7 +182,7 @@ export default function SobrePage() {
         background: "linear-gradient(135deg, #174d43, #287b68)",
         color: "white",
         textAlign: "center",
-        padding: "75px 25px",
+        padding: "65px 25px 70px",
       }}>
         {empresa.logotipo_url && (
           <img
@@ -212,6 +213,34 @@ export default function SobrePage() {
           }}>
             {empresa.slogan}
           </p>
+        )}
+
+        {empresa.foto_equipe_url && (
+          <div style={{
+            maxWidth: 950,
+            margin: "40px auto 0",
+          }}>
+            <img
+              src={empresa.foto_equipe_url}
+              alt="Os três integrantes da equipe Lamartine Paisagismo"
+              style={{
+                display: "block",
+                width: "100%",
+                maxHeight: 520,
+                objectFit: "cover",
+                objectPosition: "center",
+                borderRadius: 18,
+                boxShadow: "0 12px 35px rgba(0,0,0,0.25)",
+              }}
+            />
+            <p style={{
+              fontSize: 15,
+              marginTop: 16,
+              opacity: 0.95,
+            }}>
+              As pessoas por trás da Lamartine Paisagismo
+            </p>
+          </div>
         )}
       </section>
 
