@@ -50,7 +50,7 @@ export default function Home() {
         .select("identificador, imagem_url");
 
       if (error) {
-        console.error("Erro ao carregar fotos da home:", error.message);
+        console.error("Erro ao carregar fotos:", error.message);
         return;
       }
 
@@ -159,23 +159,28 @@ export default function Home() {
           }
         />
         <div className="hero-overlay" />
+
         <div className="container hero-content">
           <span className="hero-label">
             REVISTA DIGITAL · PAISAGISMO E NATUREZA
           </span>
+
           <h1 className="editorial-title">
             A natureza transforma.
             <br />
             O paisagismo inspira.
           </h1>
+
           <p>
             Um olhar sobre arquitetura, paisagismo e a beleza de
             integrar a natureza aos espaços.
           </p>
+
           <a href="#projetos" className="hero-button">
             EXPLORE NOSSO UNIVERSO ↗
           </a>
         </div>
+
         <span className="hero-number">01 / REVISTA LAMARTINE</span>
       </section>
 
@@ -188,12 +193,14 @@ export default function Home() {
             experiências com a natureza.
           </h2>
         </div>
+
         <div className="intro-text">
           <p>
             A Lamartine Paisagismo apresenta um universo dedicado
             à arquitetura da paisagem, aos projetos, à vegetação
             e à integração entre ambientes construídos e natureza.
           </p>
+
           <a href="/sobre" className="text-link">
             CONHEÇA A LAMARTINE ↗
           </a>
@@ -219,29 +226,12 @@ export default function Home() {
                   href={`/projetos/${project.id}`}
                   className="project-card"
                   key={project.id}
-                  style={{
-                    display: "block",
-                    textDecoration: "none",
-                    color: "inherit",
-                    cursor: "pointer",
-                  }}
                 >
                   <div className="project-image">
                     {project.imagem_url ? (
                       <img src={project.imagem_url} alt={project.titulo} />
                     ) : (
-                      <div
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          minHeight: 220,
-                          background: "#e5ece7",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          color: "#174d43",
-                        }}
-                      >
+                      <div className="image-placeholder">
                         Projeto Lamartine
                       </div>
                     )}
@@ -258,6 +248,8 @@ export default function Home() {
                   <h3 className="editorial-title">{project.titulo}</h3>
 
                   {project.descricao && <p>{project.descricao}</p>}
+
+                  <span className="text-link">VER PROJETO ↗</span>
                 </a>
               ))
             ) : (
@@ -295,32 +287,12 @@ export default function Home() {
                   href={`/servicos/${servico.id}`}
                   className="project-card"
                   key={servico.id}
-                  style={{
-                    display: "block",
-                    textDecoration: "none",
-                    color: "inherit",
-                    cursor: "pointer",
-                  }}
                 >
                   <div className="project-image">
                     {servico.imagem_url ? (
-                      <img
-                        src={servico.imagem_url}
-                        alt={servico.titulo}
-                      />
+                      <img src={servico.imagem_url} alt={servico.titulo} />
                     ) : (
-                      <div
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          minHeight: 220,
-                          background: "#dce8df",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          color: "#174d43",
-                        }}
-                      >
+                      <div className="image-placeholder">
                         Lamartine Paisagismo
                       </div>
                     )}
@@ -330,18 +302,11 @@ export default function Home() {
                     </span>
                   </div>
 
-                  <h3 className="editorial-title">
-                    {servico.titulo}
-                  </h3>
+                  <h3 className="editorial-title">{servico.titulo}</h3>
 
                   {servico.descricao && <p>{servico.descricao}</p>}
 
-                  <span
-                    className="text-link"
-                    style={{ display: "inline-block", marginTop: 15 }}
-                  >
-                    CONHEÇA ESTE SERVIÇO ↗
-                  </span>
+                  <span className="text-link">CONHEÇA ESTE SERVIÇO ↗</span>
                 </a>
               ))
             ) : (
@@ -362,6 +327,7 @@ export default function Home() {
               alt="Jardim tropical e vegetação ornamental"
             />
           </div>
+
           <div className="editorial-copy">
             <span className="eyebrow">CONHECIMENTO & INSPIRAÇÃO</span>
             <h2 className="editorial-title">
@@ -372,6 +338,7 @@ export default function Home() {
               tendências, técnicas e conteúdos dedicados à
               arquitetura da paisagem.
             </p>
+
             <a href="#paisagismo" className="text-link">
               EXPLORE AS REPORTAGENS ↗
             </a>
@@ -398,24 +365,14 @@ export default function Home() {
                 href={`/reportagens/${reportagem.id}`}
                 className="article-item"
                 key={reportagem.id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 20,
-                  textDecoration: "none",
-                  color: "inherit",
-                  cursor: "pointer",
-                }}
               >
                 <span className="article-number">
                   {String(index + 1).padStart(2, "0")}
                 </span>
 
-                <div style={{ flex: 1 }}>
+                <div className="article-content">
                   {reportagem.categoria && (
-                    <span className="eyebrow">
-                      {reportagem.categoria}
-                    </span>
+                    <span className="eyebrow">{reportagem.categoria}</span>
                   )}
 
                   <h3 className="editorial-title">{reportagem.titulo}</h3>
